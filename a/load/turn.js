@@ -26,10 +26,26 @@
   const fits = () => lies.matches === (way === 'landscape');
   const done = () => { if (!pass) return; pass(); pass = null; box.classList.add('off'); setTimeout(() => { if (!pass) box.hidden = true; }, 460); };
   lies.addEventListener('change', () => { if (fits()) done(); });
-  // полный экран даёт только касание; повернуть картинку сама страница может только в нём. Не умеет телефон ни того, ни другого - ошибки не нужны
-  async function full() {
-    try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock(way); } catch {}
+  // полный экран даёт касание или поворот телефона; повернуть картинку сама страница может только в нём. Не умеет телефон ни того, ни другого - ошибки не нужны
+  // can - умеет ли страница (айфон в браузере не умеет; со значка на экране «Домой» и так во весь экран); off - игрок вышел своей кнопкой, больше не навязываем
+  const root = document.documentElement, OFF = 'miami-nofull';
+  const can = !!root.requestFullscreen && document.fullscreenEnabled !== false && !navigator.standalone && !matchMedia('(display-mode: fullscreen)').matches;
+  let off = false, asked = null; try { off = !!sessionStorage.getItem(OFF); } catch {}
+  function enter() {
+    if (!can || off || document.fullscreenElement) return Promise.resolve();
+    return asked ||= root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}).finally(() => { asked = null; });   // один запрос на всех, кто услышал то же касание
   }
+  async function full() {
+    try { await enter(); await screen.orientation.lock(way); } catch {}
+  }
+  function toggle() {
+    off = !!document.fullscreenElement;
+    try { off ? sessionStorage.setItem(OFF, '1') : sessionStorage.removeItem(OFF); } catch {}
+    off ? document.exitFullscreen().catch(() => {}) : enter();
+  }
+  // первое же касание где угодно, и первое после возвращения; сама кнопка выхода не в счёт
+  for (const n of ['pointerup', 'click']) addEventListener(n, e => { if (e.pointerType !== 'mouse' && !e.target.closest?.('[data-a=full]')) enter(); }, true);
+  screen.orientation?.addEventListener('change', () => { enter(); });   // поворот телефона: Chrome на андроиде разрешает без касания
   function to(w, wait = 0) {
     way = w; if (fits()) return Promise.resolve();
     box.querySelector('span').textContent = w === 'landscape' ? 'в горизонтальный режим' : 'в вертикальный режим';
@@ -39,11 +55,22 @@
   }
   // первое касание поворачивает само; не повернулось - второе пускает дальше как есть, запирать игру нельзя
   box.addEventListener('click', () => { const now = performance.now(); if (at && now - at > 1200) return done(); at ||= now; full(); });
-  globalThis.__turn = { to, full, get way() { return way; } };
+  globalThis.__turn = { to, full, toggle, can, get way() { return way; } };
 
   // заставка после поворота видна ещё пару секунд, даже если игра уже готова
   let back = false; try { back = !!sessionStorage.getItem('miami-back'); sessionStorage.removeItem('miami-back'); } catch {}
   if (back) way = lies.matches ? 'landscape' : 'portrait';   // вернулся из игры в меню: второй раз поворачивать не просим
+  // айфон в браузере не даёт странице полный экран: пока игра грузится, две картинки показывают дорогу к значку на экране «Домой» (№ 278)
+  let tip = null;
+  if (!back && /iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode: fullscreen)').matches) {
+    tip = document.createElement('div'); tip.id = 'a2h';
+    const pic = (d, t) => `<span><svg viewBox="0 0 32 32"><path d="${d}"/></svg><b>${t}</b></span>`;
+    tip.innerHTML = `<style>#a2h{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));translate:-50% 0;z-index:21;display:flex;align-items:center;gap:12px;padding:9px 16px;border-radius:18px;background:#2a1440e0;color:#fff;font:700 13px/1.2 "Segoe UI",system-ui,sans-serif;white-space:nowrap;pointer-events:none}
+#a2h span{display:flex;flex-direction:column;align-items:center;gap:4px}#a2h svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#a2h i{color:#ffc845;font:700 22px/1 system-ui}
+@media (orientation:landscape){#a2h{left:auto;right:calc(8px + env(safe-area-inset-right));translate:none;gap:8px;padding:6px 10px;border-radius:14px;font-size:11px}#a2h svg{width:24px;height:24px}}</style>`
+      + pic('M11 11H8v18h16V11h-3M16 20V3M10.5 8.5L16 3l5.500 5.500', 'Поделиться') + '<i>\u203a</i>' + pic('M7 4h18a3 3 0 013 3v18a3 3 0 01-3 3H7a3 3 0 01-3-3V7a3 3 0 013-3zM16 10v12M10 16h12', 'На экран «Домой»');
+    document.body.append(tip);
+  }
   const load = globalThis.__load, seen = back ? Promise.resolve() : to('landscape').then(() => new Promise(ok => setTimeout(ok, 2200)));
-  if (load) globalThis.__load = (n, v) => { if (n === 'off') done(); return n === 'done' ? seen.then(() => load(n)) : load(n, v); };
+  if (load) globalThis.__load = (n, v) => { if (n === 'off') done(); if (n === 'off' || n === 'done') seen.then(() => tip?.remove()); return n === 'done' ? seen.then(() => load(n)) : load(n, v); };
 })();
