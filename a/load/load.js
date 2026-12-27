@@ -7,13 +7,13 @@
   const s = document.getElementById('s'), sign = s.firstElementChild, t0 = performance.now(); let done = () => {}, off = false, live = () => {}; const first = new Promise(ok => { live = ok; });
   globalThis.__load = () => Promise.resolve();
   if (!HTMLCanvasElement.prototype.transferControlToOffscreen) { sign.style.opacity = 1; return; }
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, net = navigator.connection, V = [null, null]; let cur = 0, to = 0, lap = 0, rate = 1, busy = false, w = null;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches, net = navigator.connection, V = [null, null]; let cur = 0, to = 0, lap = 0, rate = 1, busy = false, w = null;
   // секунды: SIGN - знак возник, два раза по нему пробежал блик, и он погас; полёт перед порывом не меньше FLIGHT; BALL летит снежок (w.js);
   // нет кадра полёта за LATE - картинка; готовую игру финал держит не дольше HOLD; на долгой загрузке последний кадр финала стоит REST, потом новый круг
   const SIGN = 5.6, FLIGHT = 1, BALL = .45, LATE = 9, HOLD = 4, REST = 5, now = () => performance.now() / 1000;
   let seen = 0, got = false, lit = false, begun = false, flew = 0, at = 0, ready = 0, thrown = false, up = false, pic = null, av1 = false;
-  // телефон (узкая сторона меньше 500): свой файл лёжа и стоя; лёгкий файл и компьютеру с медленной связью
-  const film = i => 'a/load/' + ['fly', 'end'][i] + (Math.min(innerWidth, innerHeight) >= 500 ? net?.downlink < 8 ? '-m' : '' : innerHeight > innerWidth ? '-v' : '-m') + (av1 ? '.av1' : '') + '.mp4';
+  // лёжа всем один чёткий файл 1280x720; телефону стоя (узкая сторона меньше 500) - свой
+  const film = i => 'a/load/' + ['fly', 'end'][i] + (innerHeight > innerWidth && innerWidth < 500 ? '-v' : '') + (av1 ? '.av1' : '') + '.mp4';
   // игра занимает страницу на несколько секунд разом, поэтому знак, полёт и название пускаем до неё, а дальше они идут без страницы:
   // полёт уже играет под чёрным и проявляется сам, когда знак погас
   const rise = el => { up = true; el.style.opacity = 1; el.style.animation = `on .5s ${Math.max(0, (seen || now()) + SIGN - now())}s backwards`; };
@@ -46,11 +46,11 @@
     if (el.requestVideoFrameCallback) el.requestVideoFrameCallback(show); else el.addEventListener('playing', show, { once: true });
     run(el);
   };
-  // AV1 тем, кто играет его без рывков (полёт ускоряется, поэтому спрашиваем про 60 кадров), остальным H.264
+  // AV1 только тем, кто раскодирует его видеочастью: процессор в это время строит город, и ролик шёл рывками; остальным H.264
   const pick = async () => {
-    const type = 'video/mp4; codecs="av01.0.05M.10"', big = Math.min(innerWidth, innerHeight) >= 500;
-    try { const r = await navigator.mediaCapabilities.decodingInfo({ type: 'file', video: { contentType: type, width: big ? 1280 : 854, height: big ? 720 : 480, bitrate: big ? 800000 : 400000, framerate: 60 } }); return r.supported && r.smooth; }
-    catch { return document.createElement('video').canPlayType(type) === 'probably'; }
+    const type = 'video/mp4; codecs="av01.0.05M.10"', big = innerWidth >= 500;
+    try { const r = await navigator.mediaCapabilities.decodingInfo({ type: 'file', video: { contentType: type, width: big ? 1280 : 854, height: big ? 720 : 480, bitrate: big ? 800000 : 400000, framerate: 60 } }); return r.supported && r.smooth && r.powerEfficient; }
+    catch { return false; }
   };
   // полоса тянет полёт за собой: и при короткой загрузке он успевает к пляжу. Над улицей, где люди близко, почти не ускоряется
   const SEA = 18.5, LAST = .74;
@@ -75,7 +75,8 @@
     if (ready && !thrown && t - seen >= SIGN && (!flew || !(V[1]?.readyState > 2) || (cur && V[1].currentTime >= COVER - BALL) || t - ready > HOLD)) { thrown = true; w.postMessage({ k: 'ball' }); }
     const el = V[cur]; if (!el || !flew || busy || thrown) return; const x = el.currentTime, last = el.duration - x < .3 * el.playbackRate;
     if (cur) { if (!ready && t - at > COVER + REST) gust(0); return; }
-    if (!ready) { const top = x < 3.5 ? 1.25 : x < 10 ? 4 : 2.6; rate += ((lap ? 1 : Math.max(1, Math.min(top, 1 + (Math.min(1, p / LAST) * SEA - x) * .6))) - rate) * .3; el.playbackRate = rate; }
+    if (!ready) { const top = touch || x < 3.5 ? 1.25 : 2;   // быстрее телефон не успевает раскодировать
+       rate += ((lap ? 1 : Math.max(1, Math.min(top, 1 + (Math.min(1, p / LAST) * SEA - x) * .6))) - rate) * .3; el.playbackRate = rate; }
     if (!V[1] && !lap && (p > .25 || el.readyState > 3)) make(1);
     if (V[1]?.readyState > 2 && (last || (ready ? t - at >= FLIGHT : !lap && p >= LAST))) gust(1); else if (last) gust(0);
   };
