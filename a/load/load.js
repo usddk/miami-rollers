@@ -10,7 +10,7 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, net = navigator.connection, V = [null, null]; let cur = 0, to = 0, lap = 0, rate = 1, busy = false, w = null;
   // секунды: SIGN - знак возник, два раза по нему пробежал блик, и он погас; полёт перед порывом не меньше FLIGHT; BALL летит снежок (w.js);
   // нет кадра полёта за LATE - картинка; готовую игру финал держит не дольше HOLD; на долгой загрузке последний кадр финала стоит REST, потом новый круг
-  const SIGN = 5, FLIGHT = 1, BALL = .45, LATE = 8.4, HOLD = 4, REST = 5, now = () => performance.now() / 1000;
+  const SIGN = 5.6, FLIGHT = 1, BALL = .45, LATE = 9, HOLD = 4, REST = 5, now = () => performance.now() / 1000;
   let seen = 0, got = false, lit = false, begun = false, flew = 0, at = 0, ready = 0, thrown = false, up = false, pic = null, av1 = false;
   // телефон (узкая сторона меньше 500): свой файл лёжа и стоя; лёгкий файл и компьютеру с медленной связью
   const film = i => 'a/load/' + ['fly', 'end'][i] + (Math.min(innerWidth, innerHeight) >= 500 ? net?.downlink < 8 ? '-m' : '' : innerHeight > innerWidth ? '-v' : '-m') + (av1 ? '.av1' : '') + '.mp4';
@@ -56,12 +56,15 @@
   const SEA = 18.5, LAST = .74;
   const gust = i => { busy = true; to = i; w.postMessage({ k: 'gust' }); };
   const hid = () => { const lid = document.getElementById('turn'); return !!lid && !lid.hidden && !lid.classList.contains('off'); };
+  // знак появляется, когда картинка раскодирована и слой с ней нарисован: иначе он выскакивает сразу вполовину яркости
+  let ripe = false;
+  Promise.all([...sign.querySelectorAll('img')].map(i => i.decode())).catch(() => {}).then(() => requestAnimationFrame(() => requestAnimationFrame(() => { ripe = true; })));
   // знак идёт в счёт, когда его видно: не раньше картинки и не под экраном «Разверните телефон»
   // Холст (w.js) и полёт пускаем раньше знака и ждём их первые кадры: их запуск на полсекунды останавливает экран, и знак выскакивал вместо того, чтобы проявиться
   const go = () => {
     if (!asked || hid()) return;
     if (V[0] && !begun && !ready) start();
-    if (seen || !lit || !sign.querySelector('img').complete || !(none || got || ready || now() > asked + 2.5)) return;
+    if (seen || !lit || !ripe || !(none || got || ready || now() > asked + 2.5)) return;
     seen = now(); sign.style.animation = `z ${SIGN}s both`; sign.classList.add('go'); w.postMessage({ k: 'title', at: Date.now() + SIGN * 1000 });
     if (none) still(); else if (got) show();
   };
@@ -108,10 +111,10 @@
   let asked = 0;                                            // когда страница начала загрузку: на телефоне это после поворота, до того полёт не качаем
   globalThis.__load = (n, v = 0) => {
     if (off) return Promise.resolve();
-    // игру пускаем, когда первый живой кадр на экране, знак пошёл и полёт под ним уже играет
+    // игру пускаем, когда первый живой кадр на экране, знак проявился и полёт под ним уже играет
     if (n === 'first') {
       asked = now(); if (!none) pick().then(ok => { if (off || ready) return; av1 = ok; make(0); addEventListener('resize', turn); });
-      return Promise.all([first, (async () => { while (!off && !hid() && (go(), !up)) await new Promise(ok => setTimeout(ok, 30)); await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 60)))); })()]);
+      return Promise.all([first, (async () => { while (!off && !hid() && (go(), !up || now() < seen + 1.3)) await new Promise(ok => setTimeout(ok, 30)); await new Promise(ok => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(ok, 60)))); })()]);
     }
     if (n === 'off') { end(); return Promise.resolve(); }     // игрок начал раньше срока
     w.postMessage({ k: 'step', n, v, at: performance.now() - t0 });
