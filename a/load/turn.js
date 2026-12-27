@@ -27,7 +27,7 @@
   const done = () => { if (!pass) return; pass(); pass = null; box.classList.add('off'); setTimeout(() => { if (!pass) box.hidden = true; }, 460); };
   lies.addEventListener('change', () => { if (fits()) done(); });
   // полный экран даёт касание или поворот телефона; повернуть картинку сама страница может только в нём. Не умеет телефон ни того, ни другого - ошибки не нужны
-  // can - умеет ли страница (айфон в браузере не умеет; со значка на экране «Домой» и так во весь экран); off - игрок вышел своей кнопкой, больше не навязываем
+  // can - умеет ли страница (айфон в браузере не умеет; со значка на экране «Домой» и так во весь экран); off - игрок вышел сам (кнопкой или жестом), больше не навязываем
   const root = document.documentElement, OFF = 'miami-nofull';
   const can = !!root.requestFullscreen && document.fullscreenEnabled !== false && !navigator.standalone && !matchMedia('(display-mode: fullscreen)').matches;
   let off = false, asked = null; try { off = !!sessionStorage.getItem(OFF); } catch {}
@@ -35,9 +35,11 @@
     if (!can || off || document.fullscreenElement) return Promise.resolve();
     return asked ||= root.requestFullscreen({ navigationUI: 'hide' }).catch(() => {}).finally(() => { asked = null; });   // один запрос на всех, кто услышал то же касание
   }
-  async function full() {
-    try { await enter(); await screen.orientation.lock(way); } catch {}
+  async function full(lock) {   // lock - закрепить положение: только пункт паузы «Экран»
+    try { await enter(); if (lock) await screen.orientation.lock(way); } catch {}
   }
+  // свёрнутая вкладка не в счёт
+  document.addEventListener('fullscreenchange', () => { if (document.fullscreenElement || document.hidden) return; off = true; try { sessionStorage.setItem(OFF, '1'); } catch {} });
   function toggle() {
     off = !!document.fullscreenElement;
     try { off ? sessionStorage.setItem(OFF, '1') : sessionStorage.removeItem(OFF); } catch {}
@@ -53,7 +55,7 @@
     const show = () => { if (pass) { box.classList.remove('off'); box.hidden = false; } };   // wait: на андроиде страница повернётся сама, экран не должен мигнуть
     return new Promise(ok => { pass = ok; wait ? setTimeout(show, wait) : show(); });
   }
-  // первое касание поворачивает само; не повернулось - второе пускает дальше как есть, запирать игру нельзя
+  // первое касание даёт полный экран; не повернули - второе пускает дальше как есть, запирать игру нельзя
   box.addEventListener('click', () => { const now = performance.now(); if (at && now - at > 1200) return done(); at ||= now; full(); });
   globalThis.__turn = { to, full, toggle, can, get way() { return way; } };
 
@@ -71,6 +73,9 @@
       + pic('M11 11H8v18h16V11h-3M16 20V3M10.5 8.5L16 3l5.500 5.500', 'Поделиться') + '<i>\u203a</i>' + pic('M7 4h18a3 3 0 013 3v18a3 3 0 01-3 3H7a3 3 0 01-3-3V7a3 3 0 013-3zM16 10v12M10 16h12', 'На экран «Домой»');
     document.body.append(tip);
   }
-  const load = globalThis.__load, seen = back ? Promise.resolve() : to('landscape').then(() => new Promise(ok => setTimeout(ok, 2200)));
+  const turned = back ? Promise.resolve() : to('landscape');
+  // тяжёлое (index.html ждёт wait) - только после поворота и нарисованного кадра нового размера
+  globalThis.__turn.wait = turned.then(() => new Promise(ok => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(ok)), 500)));
+  const load = globalThis.__load, seen = back ? Promise.resolve() : turned.then(() => new Promise(ok => setTimeout(ok, 2200)));
   if (load) globalThis.__load = (n, v) => { if (n === 'off') done(); if (n === 'off' || n === 'done') seen.then(() => tip?.remove()); return n === 'done' ? seen.then(() => load(n)) : load(n, v); };
 })();
