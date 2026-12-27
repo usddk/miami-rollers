@@ -21,7 +21,7 @@ void main(){
   vec2 s=vec2(gl_FragCoord.x,R.y-gl_FragCoord.y)/R; float as=R.x/R.y; vec2 p=vec2((s.x-.5)*as,s.y-.5);
   // цвет уже умножен на прозрачность; начинаем с мягкой тени сверху и снизу, чтобы надписи читались и на дне, и на ночи
   float hk=max(R.x/1600.,.6*R.y/900.), hw=R.x/hk;
-  float a=vis*max(.2*smoothstep(.12,-.44,p.y),.5*smoothstep(.2,.46,p.y)); vec3 c=vec3(.05,.02,.11)*a;
+  float a=vis*max(.2*smoothstep(.12,-.44,p.y),.5*smoothstep(.2,.46,p.y)); vec3 c=vec3(.04,.045,.055)*a;
   // снежный порыв закрывает город, под ним полёт сменяется финалом; надписи остаются сверху
   if(gust>0.){ vec2 w=mat2(.94,-.34,.34,.94)*p; float n=fb(w*vec2(1.1,3.4)+vec2(-t*4.5,t*.6))*.62+fb(w*vec2(3.,11.)+vec2(-t*13.,0.))*.38, e=1.08-gust*1.3, f=smoothstep(e,e+.3,n);
     c=mix(c,mix(vec3(.7,.8,.94),vec3(.96,.98,1.),n),f); a=mix(a,1.,f); }
@@ -47,7 +47,7 @@ void main(){
     float fd=vis; vec2 h=vec2(s.x*hw,200.-gl_FragCoord.y/hk);
     float x0=70., x1=hw-70., k=(h.x-x0)/(x1-x0), xp=x0+pr*(x1-x0), r=9.+pr*15.; vec2 e=vec2(max(max(x0-h.x,h.x-x1),0.),h.y-128.); float l0=length(e), l1=length(vec2(max(max(x0-h.x,h.x-xp),0.),e.y));
     f=smoothstep(2.4,.8,l0)*.24*fd; c=mix(c,vec3(1.),f); a=mix(a,1.,f);
-    vec3 g=mix(vec3(1.,.69,.29),vec3(1.,.31,.48),smoothstep(0.,.35,k)); g=mix(g,vec3(.69,.36,1.),smoothstep(.35,.65,k)); g=mix(g,vec3(.31,.85,1.),smoothstep(.65,.85,k)); g=mix(g,vec3(.96,.99,1.),smoothstep(.85,1.,k));
+    vec3 g=mix(vec3(1.,.69,.29),vec3(1.,.93,.84),smoothstep(0.,.5,k)); g=mix(g,vec3(.56,.86,1.),smoothstep(.5,.85,k)); g=mix(g,vec3(.96,.99,1.),smoothstep(.85,1.,k));
     c+=g*exp(-l1*.16)*.55*fd; f=smoothstep(3.6,1.9,l1)*fd; c=mix(c,g*1.05,f); a=mix(a,1.,f);
     vec4 u=textureLod(HU,vec2(s.x,h.y/200.),0.)*fd*step(0.,h.y); c=c*(1.-u.a)+u.rgb; a=mix(a,1.,u.a);
     vec2 b=(h-vec2(xp,128.-r*.55))/r; float ro=(xp-x0)/14., cr=cos(ro), sr=sin(ro); vec2 b2=mat2(cr,-sr,sr,cr)*b; float lb=length(b)+(ns(b2*2.3+7.)-.5)*.16;

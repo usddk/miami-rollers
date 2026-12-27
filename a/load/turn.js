@@ -5,16 +5,16 @@
   const box = document.createElement('div'), lies = matchMedia('(orientation: landscape)');
   let way = 'landscape', pass = null, at = 0;
   box.id = 'turn'; box.hidden = true;
-  box.innerHTML = `<style>#turn{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--L)*.09);background:#2a1440;color:#fff;font:400 18px/1.35 "Segoe UI",system-ui,sans-serif;text-align:center;touch-action:none;cursor:default;--L:min(62vmin,300px);--W:calc(var(--L)*.487);--a:0deg;--b:-90deg;--c:-94deg;transition:opacity .45s}
+  box.innerHTML = `<style>#turn{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:calc(var(--L)*.09);background:#0e1013;color:#fff;font:300 18px/1.35 Onest,"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;text-align:center;touch-action:none;cursor:default;--L:min(62vmin,300px);--W:calc(var(--L)*.487);--a:0deg;--b:-90deg;--c:-94deg;transition:opacity .45s}
 #turn[hidden]{display:none}#turn.off{opacity:0;pointer-events:none}
-#turn .bg{position:absolute;inset:-40px;background:url(a/load/s.webp) 50%/cover;filter:blur(14px) saturate(1.1)}#turn .bg+i{position:absolute;inset:0;background:linear-gradient(#2a1440d9,#5a224899 45%,#2a1440e6)}
+#turn .bg{position:absolute;inset:-40px;background:url(a/load/s.webp) 50%/cover;filter:blur(14px) saturate(.2)}#turn .bg+i{position:absolute;inset:0;background:linear-gradient(#0a0c0fd9,#0a0c0f99 45%,#0a0c0fe6)}
 #turn .st{position:relative;width:var(--L);height:var(--L);transition:transform .45s;animation:t-in 4.2s infinite}#turn.off .st{transform:scale(1.35)}
-#turn svg{position:absolute;inset:-9%;width:118%;height:118%;fill:none;stroke:#ffc845;stroke-width:3;stroke-linecap:round;stroke-linejoin:round;animation:t-ar 4.2s infinite}
-#turn .ph{position:absolute;left:calc(50% - var(--W)/2);top:0;width:var(--W);height:var(--L);box-sizing:border-box;padding:2.5%;border-radius:calc(var(--L)*.085);background:linear-gradient(120deg,#8d8799,#3a3344 22%,#1b1623 60%,#6d667c);box-shadow:0 0 50px #0008;animation:t-ph 4.2s infinite}
-#turn .ph:before,#turn .ph:after{content:"";position:absolute;right:-1.5%;width:2%;border-radius:2px;background:#6d667c;top:24%;height:9%}#turn .ph:after{top:36%;height:15%}
-#turn .sc{position:relative;height:100%;overflow:hidden;border-radius:calc(var(--L)*.066);background:#0b0710}#turn .sc:after{content:"";position:absolute;left:calc(50% - 2.6%);top:1.8%;width:5.2%;aspect-ratio:1;border-radius:50%;background:#0b0710;box-shadow:0 0 0 1px #fff2}
+#turn svg{position:absolute;inset:-9%;width:118%;height:118%;fill:none;stroke:#ffc247;stroke-width:1.25;stroke-linecap:round;stroke-linejoin:round;animation:t-ar 4.2s infinite}
+#turn .ph{position:absolute;left:calc(50% - var(--W)/2);top:0;width:var(--W);height:var(--L);box-sizing:border-box;padding:2.5%;border-radius:calc(var(--L)*.085);background:linear-gradient(120deg,#8b9096,#33373c 22%,#16181b 60%,#686d73);box-shadow:0 0 50px #0008;animation:t-ph 4.2s infinite}
+#turn .ph:before,#turn .ph:after{content:"";position:absolute;right:-1.5%;width:2%;border-radius:2px;background:#686d73;top:24%;height:9%}#turn .ph:after{top:36%;height:15%}
+#turn .sc{position:relative;height:100%;overflow:hidden;border-radius:calc(var(--L)*.066);background:#0a0b0d}#turn .sc:after{content:"";position:absolute;left:calc(50% - 2.6%);top:1.8%;width:5.2%;aspect-ratio:1;border-radius:50%;background:#0a0b0d;box-shadow:0 0 0 1px #fff2}
 #turn img{position:absolute;left:50%;top:50%;object-fit:cover;pointer-events:none}#turn .u{width:100%;height:100%;translate:-50% -50%;animation:t-a 4.2s infinite}#turn .l{width:calc(var(--L)*.95);height:calc(var(--L)*.437);translate:-50% -50%;rotate:90deg;animation:t-b 4.2s infinite}
-#turn b{display:block;font-size:26px;line-height:1.25}#turn p{position:relative;margin:0;text-shadow:0 1px 8px #0009}
+#turn b{display:block;font-weight:500;font-size:26px;line-height:1.25}#turn p{position:relative;margin:0;text-shadow:0 1px 8px #0009}
 #turn.up{--a:-90deg;--b:0deg;--c:4deg}#turn.up .u{animation-name:t-b}#turn.up .l{animation-name:t-a}#turn.up svg{scale:-1 1}
 @keyframes t-ph{0%,17%{transform:rotate(var(--a));animation-timing-function:cubic-bezier(.55,0,.2,1)}42%{transform:rotate(var(--c));animation-timing-function:ease-in-out}49%,100%{transform:rotate(var(--b))}}
 @keyframes t-in{0%{opacity:0}6%,93%{opacity:1}100%{opacity:0}}
@@ -65,7 +65,7 @@
   if (!back && /iPhone|iPod/.test(navigator.userAgent) && !navigator.standalone && !matchMedia('(display-mode: fullscreen)').matches) {
     tip = document.createElement('div'); tip.id = 'a2h';
     const pic = (d, t) => `<span><svg viewBox="0 0 32 32"><path d="${d}"/></svg><b>${t}</b></span>`;
-    tip.innerHTML = `<style>#a2h{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));translate:-50% 0;z-index:21;display:flex;align-items:center;gap:12px;padding:9px 16px;border-radius:18px;background:#2a1440e0;color:#fff;font:700 13px/1.2 "Segoe UI",system-ui,sans-serif;white-space:nowrap;pointer-events:none}
+    tip.innerHTML = `<style>#a2h{position:fixed;left:50%;top:calc(10px + env(safe-area-inset-top));translate:-50% 0;z-index:21;display:flex;align-items:center;gap:12px;padding:9px 16px;border:1px solid #ffffff73;background:#0c0e11d9;color:#fff;font:500 13px/1.2 Onest,"Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;white-space:nowrap;pointer-events:none}
 #a2h span{display:flex;flex-direction:column;align-items:center;gap:4px}#a2h svg{width:30px;height:30px;fill:none;stroke:#fff;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}#a2h i{color:#ffc845;font:700 22px/1 system-ui}
 @media (orientation:landscape){#a2h{left:auto;right:calc(8px + env(safe-area-inset-right));translate:none;gap:8px;padding:6px 10px;border-radius:14px;font-size:11px}#a2h svg{width:24px;height:24px}}</style>`
       + pic('M11 11H8v18h16V11h-3M16 20V3M10.5 8.5L16 3l5.500 5.500', 'Поделиться') + '<i>\u203a</i>' + pic('M7 4h18a3 3 0 013 3v18a3 3 0 01-3 3H7a3 3 0 01-3-3V7a3 3 0 013-3zM16 10v12M10 16h12', 'На экран «Домой»');
