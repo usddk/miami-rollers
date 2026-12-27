@@ -8,6 +8,7 @@ const S = [
 ];
 let cur = 0, inAt = 0, sub = 0, p = 0, over = 0, full = false, snowAt = 0, told = 0, gustAt = 0, gustOff = 0, asked = false;
 let titleAt = 0, fire = false;        // название - с первым кадром полёта, снежок в камеру - по слову load.js
+let town, townAt = 0, goal = 0, from = 0;       // телефон: пройденная по времени доля загрузки и доля, до которой дойдёт идущий сейчас кусок; from - где полоса стояла к началу стройки
 
 const VS = `#version 300 es
 in vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }`;
@@ -111,15 +112,18 @@ function track(t) {
   q.globalAlpha = 1; q.textAlign = 'right'; q.fillStyle = '#fff'; q.font = `300 ${slim ? 62 : 74}px ${F}`; const T = Math.round(30 * (1 - p)); q.fillText((T ? '+' + T : '0') + '°', X(1) + 8, 84);
 }
 
+const ramp = k => k < .8 ? k : 1 - .2 * Math.exp(-(k - .8) / .2);   // ровно, пока кусок идёт в свой срок; затянулся - всё тише, но не встаёт
+const at = v => from + (1 - from) * v;       // стройка идёт от того места, где полоса уже стоит
 const go = i => { if (i > cur) { cur = i; inAt = now(); sub = 0; } }, now = () => performance.now() / 1000 - t0;
 function draw() {
   requestAnimationFrame(draw);
   const t = now(); if (t - drawn < 1 / fps - .005 && !full) return;      // пока игра строится, хватает 30 кадров: видеокарта нужна ей
   drawn = t; const dt = Math.min(.1, t - last); last = t;
   // ход: до следующей отметки плавно, дальше неё - только когда игра о ней сообщит
-  if (cur < 3 && t - inAt > S[cur][4] && !over) go(cur + 1);
+  if (town === undefined && cur < 3 && t - inAt > S[cur][4] && !over) go(cur + 1);
   const a = cur ? S[cur - 1][3] : 0, b = S[cur][3], creep = Math.max(sub, 1 - Math.exp(-(t - inAt) / S[cur][4] * 1.5)) * .96;
-  const aim = over ? 1 : a + (b - a) * creep; p += (aim - p) * (1 - Math.exp(-dt * (over ? 14 : 3))); if (over && p > .995) p = 1;
+  const aim = over ? 1 : town === undefined ? a + (b - a) * creep : Math.max(p, town + Math.max(0, goal - town) * ramp((t - townAt) / (Math.max(0, goal - town) * 70 + 1))); p += (aim - p) * (1 - Math.exp(-dt * (over ? 14 : 3))); if (over && p > .995) p = 1;
+  if (town !== undefined && !over) { p = Math.min(.99, p + dt * .0015); while (cur < S.length - 1 && p >= S[cur][3]) go(cur + 1); }   // не замирает; подпись идёт по полосе
   if (!snowAt && p >= .77) snowAt = t;                                     // на названии растёт снежная шапка
   let ball = 0, melt = 0;
   if (fire && !full) full = t;                                               // игра готова и финал показан: снежок в камеру
@@ -159,5 +163,8 @@ onmessage = ({ data: d }) => {
   else if (d.k === 'title') titleAt ||= now() + (d.at - Date.now()) / 1000;   // знак ещё на экране, название загорится, когда он погаснет
   else if (d.k === 'ball') fire = true;
   else if (d.n === 'done') { over = 1; cur = S.length - 1; }
+  else if (d.n === 'city') { if (town === undefined) { from = p; S.forEach((s, i) => { s[3] = (i + 1) / S.length; }); } if (!(at(d.v) <= town)) { town = at(d.v); townAt = now(); } }
+  else if (d.n === 'next') goal = at(d.v);
+  else if (town !== undefined) { if (d.n === 'walk') { town = at(.72 + .01 * d.v); goal = at(.73); townAt = now(); } else if (d.n === 'neon') { town = at(.73); goal = at(.99); townAt = now(); } }
   else { const i = S.findIndex(s => s[0] === d.n); go(i); if (i === cur) sub = Math.max(sub, d.v); }
 };
