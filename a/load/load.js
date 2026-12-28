@@ -10,7 +10,7 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches, touch = matchMedia('(pointer: coarse)').matches, net = navigator.connection, V = [null, null]; let cur = 0, to = 0, lap = 0, rate = 1, busy = false, w = null;
   // секунды: SIGN - знак возник, два раза по нему пробежал блик, и он погас; полёт перед порывом не меньше FLIGHT; BALL летит снежок (w.js);
   // нет кадра полёта за LATE - картинка; готовую игру финал держит не дольше HOLD; на долгой загрузке последний кадр финала стоит REST, потом новый круг
-  const SIGN = 5.6, FLIGHT = 1, BALL = .45, LATE = 9, HOLD = 4, REST = 5, now = () => performance.now() / 1000;
+  const SIGN = 5.6, FLIGHT = 1, BALL = .45, LATE = 9, HOLD = 4, REST = 0, now = () => performance.now() / 1000;
   let seen = 0, got = false, lit = false, begun = false, flew = 0, at = 0, ready = 0, thrown = false, up = false, pic = null, av1 = false;
   // лёжа всем один чёткий файл 1280x720; телефону стоя (узкая сторона меньше 500) - свой
   const film = i => 'a/load/' + ['fly', 'end'][i] + (innerHeight > innerWidth && innerWidth < 500 ? '-v' : '') + (av1 ? '.av1' : '') + '.mp4';
@@ -108,7 +108,7 @@
   // секунда - на случай вкладки в фоне: кадров она не рисует, а игру держать нельзя
   w.onmessage = e => { if (typeof e.data === 'number') fly(e.data); else if (e.data === 'swap') swap(); else if (e.data === 'first') { lit = true; setTimeout(live, 1000); requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(live, 60))); } else if (e.data === 'full') cover(); else if (e.data === 'bye') end(); };
   w.onerror = end;
-  const none = calm || net?.saveData || /^(slow-2g|2g|3g)$/.test(net?.effectiveType);   // полёта нет: после знака картинка
+  const none = calm || net?.saveData || /^(slow-)?2g$/.test(net?.effectiveType);   // полёта нет: после знака картинка. «3g» браузер пишет и быстрой связи, пока качает игру, и помнит до следующего входа
   let asked = 0;                                            // когда страница начала загрузку: на телефоне это после поворота, до того полёт не качаем
   globalThis.__load = (n, v = 0) => {
     if (off) return Promise.resolve();
