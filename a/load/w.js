@@ -6,7 +6,7 @@ const S = [
   ['street', 'Улица', 'Раскатываем асфальт', .08, 2], ['hotels', 'Отели', 'Строим отели на Оушен-драйв', .2, 2.4], ['walls', 'Граффити', 'Рисуем граффити в переулке', .3, 2.6],
   ['people', 'Жители', 'Жители выходят на улицу', .45, 5], ['walk', 'Прохожие', 'Прохожие расходятся по делам', .6, 4], ['neon', 'Неон', 'Зажигаем неон', .76, 3], ['snow', 'Снег', 'Ждём снега', 1, 5],
 ];
-let cur = 0, inAt = 0, sub = 0, p = 0, over = 0, full = false, snowAt = 0, told = 0, gustAt = 0, gustOff = 0, asked = false;
+let cur = 0, inAt = 0, sub = 0, p = 0, over = 0, full = false, snowAt = 0, told = 0;
 let titleAt = 0, fire = false;        // название - с первым кадром полёта, снежок в камеру - по слову load.js
 let town, townAt = 0, goal = 0, from = 0;       // телефон: пройденная по времени доля загрузки и доля, до которой дойдёт идущий сейчас кусок; from - где полоса стояла к началу стройки
 
@@ -14,7 +14,7 @@ const VS = `#version 300 es
 in vec2 a; void main(){ gl_Position=vec4(a,0.,1.); }`;
 const FS = `#version 300 es
 precision highp float; out vec4 o;
-uniform vec2 R,M; uniform float t,lit,cap,ball,melt,pr,gust,vis; uniform vec4 on; uniform sampler2D T,HU;
+uniform vec2 R,M; uniform float t,lit,cap,ball,melt,pr,vis; uniform vec4 on; uniform sampler2D T,HU;
 float h1(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float ns(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+1.),f.x),f.y); }
 float fb(vec2 p){ const mat2 m=mat2(1.68,1.26,-1.26,1.68); vec2 a=m*p+7., b=m*a+3.; return ns(p)*.5+ns(a)*.28+ns(b)*.22; }
@@ -23,9 +23,6 @@ void main(){
   // цвет уже умножен на прозрачность; начинаем с мягкой тени сверху и снизу, чтобы надписи читались и на дне, и на ночи
   float hk=max(R.x/1600.,.6*R.y/900.), hw=R.x/hk;
   float a=vis*max(.2*smoothstep(.12,-.44,p.y),.5*smoothstep(.2,.46,p.y)); vec3 c=vec3(.04,.045,.055)*a;
-  // снежный порыв закрывает город, под ним полёт сменяется финалом; надписи остаются сверху
-  if(gust>0.){ vec2 w=mat2(.94,-.34,.34,.94)*p; float n=fb(w*vec2(1.1,3.4)+vec2(-t*4.5,t*.6))*.62+fb(w*vec2(3.,11.)+vec2(-t*13.,0.))*.38, e=1.08-gust*1.3, f=smoothstep(e,e+.3,n);
-    c=mix(c,mix(vec3(.7,.8,.94),vec3(.96,.98,1.),n),f); a=mix(a,1.,f); }
   if(ball<1.){
   // название
   float f=0.;
@@ -126,17 +123,15 @@ function draw() {
   if (town !== undefined && !over) { p = Math.min(.99, p + dt * .0015); while (cur < S.length - 1 && p >= S[cur][3]) go(cur + 1); }   // не замирает; подпись идёт по полосе
   if (!snowAt && p >= .77) snowAt = t;                                     // на названии растёт снежная шапка
   let ball = 0, melt = 0;
-  if (fire && !full) full = t;                                               // игра готова и финал показан: снежок в камеру
+  if (fire && !full) full = t;                                               // игра готова: снежок в камеру
   if (full) { ball = Math.max(0, (t - full) / .45); if (ball >= 1) { if (!sent) { sent = true; postMessage('full'); } melt = Math.max(0, (t - full - .55) / .7); if (melt >= 1) { postMessage('bye'); return; } } }
   if (t - told > .1) { told = t; postMessage(p); }
-  // порыв: нарос, попросил сменить видео, держится до первого кадра нового, стих
-  let gust = 0; if (gustAt) { const g = t - gustAt; if (!gustOff) { gust = Math.min(1, g / .16); if (gust === 1 && !asked) { asked = true; postMessage('swap'); } if (g > 1) gustOff = t; } else if ((gust = 1 - (t - gustOff) / .25) <= 0) gustAt = gust = 0; }
   tx += (mx - tx) * dt * 4; ty += (my - ty) * dt * 4;
   const fl = (s, d) => { const x = t - s; return x < 0 ? 0 : x < d ? (Math.sin(x * 67) * Math.sin(x * 23) > 0 ? 1 : .15) : 1; };
   const V = {
     M: [tx, ty], t: [t], vis: [titleAt ? Math.max(0, Math.min(1, (t - titleAt) / .35)) : 0],
     lit: [titleAt ? Math.max(0, (t - titleAt - .5) / .9) * 1.1 : 0], on: [.05, .2, .35, .5].map(d => titleAt ? fl(titleAt + d, .35) : 0),
-    cap: [snowAt ? Math.min(1, (t - snowAt) / 4) : 0], ball: [ball], melt: [melt], pr: [p], gust: [Math.min(1, gust)] };
+    cap: [snowAt ? Math.min(1, (t - snowAt) / 4) : 0], ball: [ball], melt: [melt], pr: [p] };
   if (ball < 1) {
     const fresh = Math.min(1, (t - inAt) * 3.5), key = [cur, Math.round(30 * (1 - p)), fresh, p >= 1, S.filter(s => p >= s[3] - .002).length].join();
     if (key !== hudKey) { hudKey = key; track(t); put('hud', hud, false, true); }
@@ -158,8 +153,6 @@ onmessage = ({ data: d }) => {
   if (d.k === 'init') init(d);
   else if (d.k === 'size') { if (C) size(d); }
   else if (d.k === 'move') { mx = d.x; my = d.y; }
-  else if (d.k === 'gust') { gustAt = now(); gustOff = 0; asked = false; }
-  else if (d.k === 'clear') gustOff = now();
   else if (d.k === 'title') titleAt ||= now() + (d.at - Date.now()) / 1000;   // знак ещё на экране, название загорится, когда он погаснет
   else if (d.k === 'ball') fire = true;
   else if (d.n === 'done') { over = 1; cur = S.length - 1; }
