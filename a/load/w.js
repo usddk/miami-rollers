@@ -7,6 +7,7 @@ const S = [
   ['people', 'Жители', 'Жители выходят на улицу', .45, 5], ['walk', 'Прохожие', 'Прохожие расходятся по делам', .6, 4], ['neon', 'Неон', 'Зажигаем неон', .76, 3], ['snow', 'Снег', 'Ждём снега', 1, 5],
 ];
 let cur = 0, inAt = 0, sub = 0, p = 0, over = 0, full = false, snowAt = 0, told = 0;
+let shown = 0, lift = 0, lab = 0, labAt = 0;    // что видно на полосе: ход загрузки p, приподнятый на lift; lab - чья подпись горит
 let titleAt = 0, fire = false;        // название - с первым кадром полёта, снежок в камеру - по слову load.js
 let town, townAt = 0, goal = 0, from = 0;       // телефон: пройденная по времени доля загрузки и доля, до которой дойдёт идущий сейчас кусок; from - где полоса стояла к началу стройки
 
@@ -100,13 +101,13 @@ const X = k => 70 + k * (HW - 140), LY = 128;
 function track(t) {
   const slim = HW < 1000; q.clearRect(0, 0, HW, HH); q.textBaseline = 'alphabetic';
   S.forEach((s, i) => {
-    const sx = X(s[3]), ok = p >= s[3] - .002, now = i === cur; q.beginPath(); q.arc(sx, LY, ok ? 6 : 4.5, 0, 7); q.fillStyle = ok ? '#fff' : 'rgba(255,255,255,.45)'; q.fill();
+    const sx = X(s[3]), ok = shown >= s[3] - .002, now = i === lab; q.beginPath(); q.arc(sx, LY, ok ? 6 : 4.5, 0, 7); q.fillStyle = ok ? '#fff' : 'rgba(255,255,255,.45)'; q.fill();
     if (slim && !now) return;                              // на узком экране все подписи рядом не помещаются: видна текущая
     q.font = `${now ? 700 : 500} ${slim ? 25 : 21}px ${F}`; q.textAlign = i === S.length - 1 ? 'right' : 'center'; q.fillStyle = ok || now ? '#fff' : 'rgba(255,255,255,.55)'; q.fillText(s[1], i === S.length - 1 ? sx + 14 : sx, LY + 42);
   });
-  const s = S[cur], fresh = Math.min(1, (t - inAt) * 3.5); q.textAlign = 'left'; q.globalAlpha = fresh; q.fillStyle = '#fff'; q.font = `600 ${slim ? 27 : 34}px ${F}`;
-  const line1 = p >= 1 ? 'Снег пошёл!' : s[2]; q.fillText(line1, X(0) - 4 - (1 - fresh) * 18, 78);
-  q.globalAlpha = 1; q.textAlign = 'right'; q.fillStyle = '#fff'; q.font = `300 ${slim ? 62 : 74}px ${F}`; const T = Math.round(30 * (1 - p)); q.fillText((T ? '+' + T : '0') + '°', X(1) + 8, 84);
+  const s = S[lab], fresh = Math.min(1, (t - labAt) * 3.5); q.textAlign = 'left'; q.globalAlpha = fresh; q.fillStyle = '#fff'; q.font = `600 ${slim ? 27 : 34}px ${F}`;
+  const line1 = shown >= 1 ? 'Снег пошёл!' : s[2]; q.fillText(line1, X(0) - 4 - (1 - fresh) * 18, 78);
+  q.globalAlpha = 1; q.textAlign = 'right'; q.fillStyle = '#fff'; q.font = `300 ${slim ? 62 : 74}px ${F}`; const T = Math.round(30 * (1 - shown)); q.fillText((T ? '+' + T : '0') + '°', X(1) + 8, 84);
 }
 
 const ramp = k => k < .8 ? k : 1 - .2 * Math.exp(-(k - .8) / .2);   // ровно, пока кусок идёт в свой срок; затянулся - всё тише, но не встаёт
@@ -121,19 +122,22 @@ function draw() {
   const a = cur ? S[cur - 1][3] : 0, b = S[cur][3], creep = Math.max(sub, 1 - Math.exp(-(t - inAt) / S[cur][4] * 1.5)) * .96;
   const aim = over ? 1 : town === undefined ? a + (b - a) * creep : Math.max(p, town + Math.max(0, goal - town) * ramp((t - townAt) / (Math.max(0, goal - town) * 70 + 1))); p += (aim - p) * (1 - Math.exp(-dt * (over ? 14 : 3))); if (over && p > .995) p = 1;
   if (town !== undefined && !over) { p = Math.min(.99, p + dt * .0015); while (cur < S.length - 1 && p >= S[cur][3]) go(cur + 1); }   // не замирает; подпись идёт по полосе
-  if (!snowAt && p >= .77) snowAt = t;                                     // на названии растёт снежная шапка
+  // море в полёте открывается через 4,5 с после его начала: к этому времени полоса уже у «Отелей», как бы долго ни стояла игра
+  lift += (.29 * (titleAt ? Math.max(0, Math.min(1, (t - titleAt) / 3.4)) : 0) - lift) * (1 - Math.exp(-dt * 8)); shown = Math.max(shown, lift + (1 - lift) * p);
+  const l = Math.max(cur, Math.min(S.length - 1, S.filter(s => shown >= s[3]).length)); if (l > lab) { lab = l; labAt = t; }
+  if (!snowAt && shown >= .77) snowAt = t;                                     // на названии растёт снежная шапка
   let ball = 0, melt = 0;
   if (fire && !full) full = t;                                               // игра готова: снежок в камеру
   if (full) { ball = Math.max(0, (t - full) / .45); if (ball >= 1) { if (!sent) { sent = true; postMessage('full'); } melt = Math.max(0, (t - full - .55) / .7); if (melt >= 1) { postMessage('bye'); return; } } }
-  if (t - told > .1) { told = t; postMessage(p); }
+  if (t - told > .1) { told = t; postMessage(shown); }
   tx += (mx - tx) * dt * 4; ty += (my - ty) * dt * 4;
   const fl = (s, d) => { const x = t - s; return x < 0 ? 0 : x < d ? (Math.sin(x * 67) * Math.sin(x * 23) > 0 ? 1 : .15) : 1; };
   const V = {
     M: [tx, ty], t: [t], vis: [titleAt ? Math.max(0, Math.min(1, (t - titleAt) / .35)) : 0],
     lit: [titleAt ? Math.max(0, (t - titleAt - .5) / .9) * 1.1 : 0], on: [.05, .2, .35, .5].map(d => titleAt ? fl(titleAt + d, .35) : 0),
-    cap: [snowAt ? Math.min(1, (t - snowAt) / 4) : 0], ball: [ball], melt: [melt], pr: [p] };
+    cap: [snowAt ? Math.min(1, (t - snowAt) / 4) : 0], ball: [ball], melt: [melt], pr: [shown] };
   if (ball < 1) {
-    const fresh = Math.min(1, (t - inAt) * 3.5), key = [cur, Math.round(30 * (1 - p)), fresh, p >= 1, S.filter(s => p >= s[3] - .002).length].join();
+    const fresh = Math.min(1, (t - labAt) * 3.5), key = [lab, Math.round(30 * (1 - shown)), fresh, shown >= 1, S.filter(s => shown >= s[3] - .002).length].join();
     if (key !== hudKey) { hudKey = key; track(t); put('hud', hud, false, true); }
     mk('T', 0); mk('hud', 1);
   }
