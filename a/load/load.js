@@ -24,7 +24,8 @@
     pic.src = 'a/load/s.webp'; s.after(pic);
   };
   const run = el => el.play().catch(e => { if (e.name === 'NotAllowedError') { drop(); still(); } });
-  const put = (i, src) => { const el = V[i], x = el.currentTime; el.src = src; el.currentTime = x; if (i === cur && begun) run(el); };
+  // полёт лёжа снят кругом: конец сходится с началом, поэтому повторяется сам, без порыва, даже когда страница занята игрой
+  const put = (i, src) => { const el = V[i], x = el.currentTime; el.loop = /fly(\.av1)?\.mp4$/.test(src); el.src = src; el.currentTime = x; if (i === cur && begun) run(el); };
   const turn = () => V.forEach((el, i) => { if (el && el.getAttribute('src') !== film(i)) put(i, film(i)); });
   const quit = i => { const el = V[i]; if (!el) return; V[i] = null; el.onerror = null; el.pause(); el.removeAttribute('src'); el.load(); el.remove(); };
   const drop = () => { removeEventListener('resize', turn); quit(0); quit(1); };
@@ -52,8 +53,8 @@
     try { const r = await navigator.mediaCapabilities.decodingInfo({ type: 'file', video: { contentType: type, width: big ? 1280 : 854, height: big ? 720 : 480, bitrate: big ? 800000 : 400000, framerate: 60 } }); return r.supported && r.smooth && r.powerEfficient; }
     catch { return false; }
   };
-  // полоса тянет полёт за собой: и при короткой загрузке он успевает к пляжу. Над улицей, где люди близко, почти не ускоряется
-  const SEA = 18.5, LAST = .74;
+  // полоса тянет полёт за собой: и при короткой загрузке он успевает к фуре (стоя - к пляжу). Над улицей, где люди близко, почти не ускоряется
+  const SEA = 18.5, TRUCK = 29, LAST = .74; let was = 0;
   const gust = i => { busy = true; to = i; w.postMessage({ k: 'gust' }); };
   const hid = () => { const lid = document.getElementById('turn'); return !!lid && !lid.hidden && !lid.classList.contains('off'); };
   // знак появляется, когда картинка раскодирована и слой с ней нарисован: иначе он выскакивает сразу вполовину яркости
@@ -73,12 +74,13 @@
     if (!flew && t - seen >= (V[0] ? LATE : SIGN)) still();
     // игра готова: снежок, но сперва знак своё время и, если полёт уже идёт, порыв и финал до крупной фуры
     if (ready && !thrown && t - seen >= SIGN && (!flew || !(V[1]?.readyState > 2) || (cur && V[1].currentTime >= COVER - BALL) || t - ready > HOLD)) { thrown = true; w.postMessage({ k: 'ball' }); }
-    const el = V[cur]; if (!el || !flew || busy || thrown) return; const x = el.currentTime, last = el.duration - x < .3 * el.playbackRate;
+    const el = V[cur]; if (!el || !flew || busy || thrown) return; const x = el.currentTime, last = !el.loop && el.duration - x < .3 * el.playbackRate;
     if (cur) { if (!ready && t - at > COVER + REST) gust(0); return; }
-    if (!ready) { const top = touch || x < 3.5 ? 1.25 : 2;   // быстрее телефон не успевает раскодировать
-       rate += ((lap ? 1 : Math.max(1, Math.min(top, 1 + (Math.min(1, p / LAST) * SEA - x) * .6))) - rate) * .3; el.playbackRate = rate; }
-    if (!V[1] && !lap && (p > .25 || el.readyState > 3)) make(1);
-    if (V[1]?.readyState > 2 && (last || (ready ? t - at >= FLIGHT : !lap && p >= LAST))) gust(1); else if (last) gust(0);
+    if (el.loop && x + 1 < was) lap++; was = x;
+    if (!ready) { const top = touch || x < 3.5 ? 1.25 : el.loop ? 1.6 : 2;   // быстрее телефон не успевает раскодировать
+       rate += ((lap ? 1 : Math.max(1, Math.min(top, 1 + (Math.min(1, p / LAST) * (el.loop ? TRUCK : SEA) - x) * .6))) - rate) * .3; el.playbackRate = rate; }
+    if (!V[1] && (el.loop || !lap) && (p > .25 || el.readyState > 3)) make(1);
+    if (V[1]?.readyState > 2 && (last || (ready ? t - at >= FLIGHT : !el.loop && !lap && p >= LAST))) gust(1); else if (last) gust(0);
   };
   // экран закрыт снегом: под ним начинается финал или новый круг полёта
   const swap = () => {
