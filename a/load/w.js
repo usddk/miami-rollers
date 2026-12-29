@@ -120,7 +120,7 @@ function draw() {
   // ход: до следующей отметки плавно, дальше неё - только когда игра о ней сообщит
   if (town === undefined && cur < 3 && t - inAt > S[cur][4] && !over) go(cur + 1);
   const a = cur ? S[cur - 1][3] : 0, b = S[cur][3], creep = Math.max(sub, 1 - Math.exp(-(t - inAt) / S[cur][4] * 1.5)) * .96;
-  const aim = over ? 1 : town === undefined ? a + (b - a) * creep : Math.max(p, town + Math.max(0, goal - town) * ramp((t - townAt) / (Math.max(0, goal - town) * 70 + 1))); p += (aim - p) * (1 - Math.exp(-dt * (over ? 14 : 3))); if (over && p > .995) p = 1;
+  const aim = over ? 1 : town === undefined ? a + (b - a) * creep : Math.max(p, town + Math.max(0, goal - town) * ramp((t - townAt) / (Math.max(0, goal - town) * 70 + 1))); p += (aim - p) * (1 - Math.exp(-dt * (over || 3))); if (over && p > .995) p = 1;
   if (town !== undefined && !over) { p = Math.min(.99, p + dt * .0015); while (cur < S.length - 1 && p >= S[cur][3]) go(cur + 1); }   // не замирает; подпись идёт по полосе
   // море в полёте открывается через 4,5 с после его начала: к этому времени полоса уже у «Отелей», как бы долго ни стояла игра
   lift += (.29 * (titleAt ? Math.max(0, Math.min(1, (t - titleAt) / 3.4)) : 0) - lift) * (1 - Math.exp(-dt * 8)); shown = Math.max(shown, lift + (1 - lift) * p);
@@ -159,7 +159,7 @@ onmessage = ({ data: d }) => {
   else if (d.k === 'move') { mx = d.x; my = d.y; }
   else if (d.k === 'title') titleAt ||= now() + (d.at - Date.now()) / 1000;   // знак ещё на экране, название загорится, когда он погаснет
   else if (d.k === 'ball') fire = true;
-  else if (d.n === 'done') { over = 1; cur = S.length - 1; }
+  else if (d.n === 'done') { over = d.s ? 4 / d.s : 14; cur = S.length - 1; }
   else if (d.n === 'city') { if (town === undefined) { from = p; S.forEach((s, i) => { s[3] = (i + 1) / S.length; }); } if (!(at(d.v) <= town)) { town = at(d.v); townAt = now(); } }
   else if (d.n === 'next') goal = at(d.v);
   else if (town !== undefined) { if (d.n === 'walk') { town = at(.72 + .01 * d.v); goal = at(.73); townAt = now(); } else if (d.n === 'neon') { town = at(.73); goal = at(.99); townAt = now(); } }
